@@ -1,0 +1,14 @@
+! ==============================================================================
+! Cisco EIGRP Routing Configuration Template
+! ==============================================================================
+router eigrp {{ eigrp_as|default(100) }}
+{% for net in networks %}
+ network {{ net.network }} {{ net.wildcard|default('') }}
+{% endfor %}
+ no auto-summary
+{% if passive_interfaces %}
+{% for intf in passive_interfaces %}
+ passive-interface {{ intf }}
+{% endfor %}
+{% endif %}
+!

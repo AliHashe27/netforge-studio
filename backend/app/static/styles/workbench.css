@@ -1,0 +1,156 @@
+/* IBM Plex Sans & Mono loaded non-blocking from index.html; system geometric fallbacks ready offline */
+
+:root {
+  --nf-bg: #0b0e14;
+  --nf-surface: #111620;
+  --nf-surface-alt: #161c28;
+  --nf-surface-hover: #1c2433;
+  --nf-border: #232b3a;
+  --nf-border-strong: #313d52;
+  --nf-text: #e2e8f0;
+  --nf-muted: #8b98ad;
+  --nf-accent: #0284c7;
+  --nf-accent-hover: #0369a1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--nf-bg);
+  color: var(--nf-text);
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+pre,
+code,
+textarea.code-editor,
+.font-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--nf-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #273041;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #374359;
+}
+
+/* Active navigation marker */
+.nav-btn {
+  border-left: 2px solid transparent;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.nav-btn.is-active {
+  background-color: #161d2b;
+  color: #f8fafc;
+  border-left-color: #0ea5e9;
+}
+
+.nav-btn:not(.is-active):hover {
+  background-color: #141a25;
+  color: #cbd5e1;
+}
+
+/* Logical drafting surface themes */
+#canvas-container.pt-theme-light {
+  background-color: #f6f8fb;
+}
+
+#canvas-container.pt-theme-dark {
+  background-color: #0e131b;
+}
+
+/* Crisp focus outlines for keyboard users */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 1px;
+}
+
+/* Port label readability halo over wires */
+.port-label-light {
+  paint-order: stroke;
+  stroke: #f6f8fb;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.port-label-dark {
+  paint-order: stroke;
+  stroke: #0e131b;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+/* Modal frame (crisp elevation without heavy blur/glow) */
+.nf-modal-backdrop {
+  background-color: rgba(7, 10, 15, 0.78);
+}
+
+.nf-panel {
+  background-color: var(--nf-surface);
+  border: 1px solid var(--nf-border);
+}
+
+.nf-subpanel {
+  background-color: #0d1118;
+  border: 1px solid var(--nf-border);
+}
+
+.nf-input {
+  background-color: #0d1118;
+  border: 1px solid var(--nf-border);
+  color: #f1f5f9;
+  transition: border-color 120ms ease;
+}
+
+.nf-input:hover {
+  border-color: var(--nf-border-strong);
+}
+
+.nf-input:focus {
+  border-color: #0ea5e9;
+  outline: none;
+}
+
+/* Toast notifications */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nf-toast {
+  animation: toastIn 160ms ease-out;
+}

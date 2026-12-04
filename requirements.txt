@@ -1,0 +1,40 @@
+# Intelligent Network Configuration Automation Platform
+# Core Requirements
+
+# Web & API Framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+
+# Database & ORM
+sqlalchemy>=2.0.28
+psycopg2-binary>=2.9.9
+alembic>=1.13.1
+
+# Network Automation & SSH
+paramiko>=3.4.0
+netmiko>=4.3.0
+napalm>=4.1.0
+ciscoconfparse>=1.9.47
+jinja2>=3.1.3
+packet-tracer-pkt-format>=0.4.1
+
+# Security & Auth
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.1.2
+python-multipart>=0.0.9
+
+# Async Task Queue
+redis>=5.0.3
+
+# Data Science & Anomaly Detection
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.4.0
+
+# Testing
+pytest>=8.1.0
+pytest-asyncio>=0.23.0
+httpx>=0.27.0

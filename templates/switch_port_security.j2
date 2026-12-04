@@ -1,0 +1,15 @@
+! ==============================================================================
+! Cisco Switch Port Security Hardening Template
+! ==============================================================================
+{% for intf in access_interfaces %}
+interface {{ intf }}
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum {{ max_mac|default(2) }}
+ switchport port-security mac-address sticky
+ switchport port-security violation {{ violation_mode|default('restrict') }}
+!
+{% endfor %}
+errdisable recovery cause psecure-violation
+errdisable recovery interval {{ recovery_interval|default(300) }}
+!

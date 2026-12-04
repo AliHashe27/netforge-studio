@@ -1,0 +1,16 @@
+! ==============================================================================
+! Cisco DHCP Server Configuration Template
+! ==============================================================================
+{% for excl in excluded_addresses %}
+ip dhcp excluded-address {{ excl }}
+{% endfor %}
+!
+ip dhcp pool {{ pool_name|default('LAN_POOL') }}
+ network {{ network }} {{ netmask }}
+ default-router {{ default_router }}
+ dns-server {{ dns_server|default('8.8.8.8') }}
+{% if domain_name %}
+ domain-name {{ domain_name }}
+{% endif %}
+ lease {{ lease_days|default(7) }}
+!

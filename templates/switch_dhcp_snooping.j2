@@ -1,0 +1,15 @@
+! ==============================================================================
+! Cisco DHCP Snooping & DAI (Dynamic ARP Inspection) Template
+! ==============================================================================
+ip dhcp snooping
+ip dhcp snooping vlan {{ snooping_vlans|default('10,20,30,100') }}
+no ip dhcp snooping information option
+!
+{% for trusted in trusted_interfaces %}
+interface {{ trusted }}
+ description UPLINK-TO-TRUSTED-DHCP-SERVER
+ ip dhcp snooping trust
+!
+{% endfor %}
+ip arp inspection vlan {{ snooping_vlans|default('10,20,30,100') }}
+!

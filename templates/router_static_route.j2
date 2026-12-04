@@ -1,0 +1,10 @@
+! ==============================================================================
+! Cisco Static & Default Routing Template
+! ==============================================================================
+{% for route in static_routes %}
+ip route {{ route.prefix }} {{ route.mask }} {{ route.next_hop }}
+{% endfor %}
+{% if default_gateway %}
+ip route 0.0.0.0 0.0.0.0 {{ default_gateway }}
+{% endif %}
+!

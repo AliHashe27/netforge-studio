@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+.gns3_venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+platform.db
+*.db
+*.db.bak
+*.bak
+*.sqlite
+*.log
+configs/

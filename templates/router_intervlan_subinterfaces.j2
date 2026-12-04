@@ -1,0 +1,14 @@
+! ==============================================================================
+! Cisco Router-on-a-Stick (Inter-VLAN Sub-interfaces) Template
+! ==============================================================================
+interface {{ main_interface|default('GigabitEthernet0/0') }}
+ no shutdown
+!
+{% for sub in subinterfaces %}
+interface {{ main_interface|default('GigabitEthernet0/0') }}.{{ sub.vlan_id }}
+ description {{ sub.description|default('VLAN_' ~ sub.vlan_id) }}
+ encapsulation dot1Q {{ sub.vlan_id }}
+ ip address {{ sub.ip }} {{ sub.mask|default('255.255.255.0') }}
+ no shutdown
+!
+{% endfor %}

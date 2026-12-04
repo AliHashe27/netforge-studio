@@ -1,0 +1,33 @@
+! ==============================================================================
+! Cisco SSH v2 & Management Hardening Template
+! ==============================================================================
+hostname {{ hostname|default('CISCO_DEVICE') }}
+ip domain name {{ domain_name|default('enterprise.internal') }}
+!
+enable secret {{ enable_secret|default('cisco123') }}
+username {{ admin_user|default('admin') }} privilege 15 secret {{ admin_password|default('cisco123') }}
+!
+crypto key generate rsa modulus 2048
+!
+ip ssh version 2
+ip ssh time-out {{ ssh_timeout|default(60) }}
+ip ssh authentication-retries {{ ssh_retries|default(3) }}
+!
+banner motd ^C
+*******************************************************************************
+* WARNING: AUTHORIZED ACCESS ONLY! ALL SESSIONS ARE MONITORED AND AUDITED.   *
+*******************************************************************************
+^C
+!
+line con 0
+ exec-timeout 15 0
+ logging synchronous
+ login local
+!
+line vty 0 4
+ exec-timeout 15 0
+ logging synchronous
+ login local
+ transport input ssh
+!
+end

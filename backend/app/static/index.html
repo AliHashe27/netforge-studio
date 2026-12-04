@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetForge Studio — Cisco Network Automation &amp; Topology Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2'%3E%3Ccircle cx='12' cy='5' r='2.2'/%3E%3Ccircle cx='5' cy='19' r='2.2'/%3E%3Ccircle cx='19' cy='19' r='2.2'/%3E%3Cpath d='M10.7 6.8 L6.2 17M13.3 6.8 L17.8 17M7.2 19 H16.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/chart.js" onload="if(typeof updateChart==='function' && typeof cachedDevices!=='undefined') updateChart(cachedDevices);"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#16a34a', 600: '#15803d' },
+            cisco: { 400: '#38bdf8', 500: '#0284c7', 600: '#0369a1' }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles/workbench.css?v=1.3.1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+</head>
+<body class="bg-[#0b0e14] text-slate-200 min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-white">
+
+  <!-- TOAST STACK -->
+  <div id="toast-stack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- WORKBENCH TOP HEADER -->
+  <header class="border-b border-[#232b3a] bg-[#0f131b] sticky top-0 z-40 px-4 lg:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <!-- Mobile Drawer Trigger -->
+      <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded border border-[#232b3a] bg-[#161c28] text-slate-300 hover:text-white" aria-label="Toggle Navigation">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <!-- Architectural Network Emblem -->
+      <div class="h-8 w-8 rounded border border-[#2c384e] bg-[#161d2b] flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/>
+          <path d="M10.7 6.8 L6.2 17M13.3 6.8 L17.8 17M7.2 19 H16.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="leading-tight">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm font-semibold text-white tracking-tight">NetForge Studio</h1>
+          <span class="text-[10px] font-mono text-slate-400 border border-[#232b3a] bg-[#151a24] px-1.5 py-0.5 rounded">IOS / PT Workbench</span>
+          <a href="/landing" title="View NetForge Studio Overview" class="text-[10px] font-mono text-sky-400 hover:text-sky-300 border border-[#232b3a] bg-[#151a24] px-1.5 py-0.5 rounded transition-colors">Overview</a>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Cisco Topology Simulator, Gemini Architect &amp; Configuration Automation</p>
+      </div>
+    </div>
+
+    <!-- Header Utility Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Workspace Selector Pill -->
+      <div class="relative" id="workspace-menu-wrap">
+        <button type="button" onclick="toggleWorkspacePopover()" id="nav-workspace-btn" title="Switch or create workspace" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#141923] hover:bg-[#1a202d] text-slate-300 border border-[#232b3a] text-xs font-mono transition-colors">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span class="text-slate-400 hidden sm:inline">WS:</span>
+          <span id="nav-workspace-label" class="text-slate-200 max-w-[110px] truncate">Default</span>
+        </button>
+        <div id="workspace-popover" class="hidden absolute right-0 mt-1.5 w-72 rounded-md border border-[#232b3a] bg-[#12161f] shadow-2xl z-50 p-3 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between border-b border-[#232b3a] pb-2">
+            <span class="font-semibold text-white">Workspaces</span>
+            <button type="button" onclick="loadWorkspaces()" class="text-[11px] font-mono text-sky-400 hover:text-sky-300">Refresh</button>
+          </div>
+          <div id="workspace-list" class="max-h-40 overflow-y-auto space-y-1 text-slate-300">
+            <div class="text-[11px] text-slate-500 font-mono">Loading workspaces...</div>
+          </div>
+          <div class="pt-2 border-t border-[#232b3a] space-y-1.5">
+            <input type="text" id="workspace-new-name" placeholder="New workspace name..." class="w-full nf-input rounded px-2 py-1.5 text-xs font-mono">
+            <div class="flex gap-1.5">
+              <input type="text" id="workspace-new-desc" placeholder="Description (optional)" class="flex-1 nf-input rounded px-2 py-1.5 text-xs">
+              <button type="button" onclick="createWorkspace()" class="px-2.5 py-1.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs shrink-0">Create</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gemini API Key Status -->
+      <button type="button" onclick="openGeminiArchitectModal(true)" id="nav-gemini-status-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#141923] hover:bg-[#1a202d] text-slate-300 border border-[#232b3a] text-xs font-mono transition-colors">
+        <span id="nav-gemini-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span id="nav-gemini-label">Set API Key</span>
+      </button>
+
+      <!-- Segmented Export & Live Sync Group -->
+      <div class="hidden md:flex items-center rounded border border-[#232b3a] bg-[#141923] divide-x divide-[#232b3a] overflow-hidden">
+        <a href="/api/export/pkt" download="netforge_topology.pkt" title="Download Cisco Packet Tracer (.pkt) file" class="px-2.5 py-1.5 bg-[#0f291e] hover:bg-[#14392a] text-emerald-300 hover:text-white text-xs font-mono font-semibold flex items-center gap-1 transition-colors">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V4"/></svg>
+          <span>.pkt</span>
+        </a>
+        <a href="/api/export/handoff-bundle" download="netforge_client_handoff.zip" title="Download Client Handoff Bundle (PDF + CSV + .pkt + Configs)" class="px-2.5 py-1.5 hover:bg-[#1c2331] text-sky-300 hover:text-white text-xs font-mono font-semibold flex items-center gap-1 transition-colors">
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M4 7V5a2 2 0 012-2h4l2 2h6a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7z"/></svg>
+          <span>Client Pack</span>
+        </a>
+        <button type="button" onclick="openGns3Modal()" id="nav-gns3-btn" title="Sync & Push Live Topology to GNS3 Server" class="px-2.5 py-1.5 hover:bg-[#1c2331] text-slate-200 hover:text-white text-xs font-mono flex items-center gap-1.5 transition-colors">
+          <span id="nav-gns3-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="nav-gns3-label">GNS3 Live</span>
+        </button>
+      </div>
+
+      <!-- Custom Device Modal Button -->
+      <button type="button" onclick="openAddDeviceModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold transition-colors">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+        <span>Add Device</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex-1 flex relative overflow-hidden min-w-0">
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
+
+    <!-- SIDEBAR RAIL -->
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-56 shrink-0 border-r border-[#232b3a] bg-[#0f131b] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-150 pt-14 lg:pt-0">
+      <nav class="p-3 space-y-0.5 text-[13px]">
+        <div class="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-500">Workbench</div>
+
+        <button type="button" onclick="switchTab('overview')" class="nav-btn is-active w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-300" data-tab="overview">
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Topology Studio</span>
+        </button>
+
+        <button type="button" onclick="switchTab('copilot')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="copilot">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-7 6l3.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h1v3z"/></svg>
+          <span>AI Project Studio</span>
+        </button>
+
+        <button type="button" onclick="switchTab('config')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="config">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+          <span>Config &amp; Deploy</span>
+        </button>
+
+        <div class="px-2.5 pt-4 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-500">Governance &amp; Ops</div>
+
+        <button type="button" onclick="switchTab('drift')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="drift">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <span>Drift &amp; Baselines</span>
+        </button>
+
+        <button type="button" onclick="switchTab('compliance')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="compliance">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.6-4.1A12 12 0 0112 3a12 12 0 01-8.6 2.9A12 12 0 003 9c0 5.6 3.8 10.3 9 11.6 5.2-1.3 9-6 9-11.6 0-1-.1-2-.4-3.1z"/></svg>
+          <span>Compliance Rules</span>
+        </button>
+
+        <button type="button" onclick="switchTab('predictive')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="predictive">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4l3-8 4 14 3-6h4"/></svg>
+          <span>Predictive Health</span>
+        </button>
+
+        <button type="button" onclick="switchTab('audit')" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-r font-medium text-slate-400" data-tab="audit">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>Audit Trail</span>
+        </button>
+      </nav>
+
+      <!-- Compact Inventory Readout -->
+      <div class="p-3 border-t border-[#232b3a] text-xs space-y-2">
+        <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Topology Count</div>
+        <div class="space-y-1 font-mono tabular-nums text-[11px]">
+          <div class="flex justify-between text-slate-300"><span>Nodes</span><span id="sidebar-total-nodes" class="text-white font-semibold">0</span></div>
+          <div class="flex justify-between text-slate-400"><span>Routers</span><span id="sidebar-routers-count" class="text-sky-400">0</span></div>
+          <div class="flex justify-between text-slate-400"><span>Switches</span><span id="sidebar-switches-count" class="text-slate-200">0</span></div>
+          <div class="flex justify-between text-slate-400"><span>End Hosts</span><span id="sidebar-pcs-count" class="text-amber-400">0</span></div>
+          <div class="flex justify-between text-slate-400 pt-1 border-t border-[#1e2634]"><span>Active Links</span><span id="sidebar-links-count" class="text-emerald-400">0</span></div>
+        </div>
+
+        <!-- Mobile export & live sync shortcuts -->
+        <div class="flex md:hidden gap-1.5 pt-2">
+          <a href="/api/export/pkt" download="netforge_topology.pkt" class="flex-1 text-center py-1 rounded border border-emerald-700/60 bg-[#0f291e] text-emerald-300 text-[11px] font-mono font-semibold">.pkt</a>
+          <a href="/api/export/handoff-bundle" download="netforge_client_handoff.zip" class="flex-1 text-center py-1 rounded border border-sky-700/60 bg-[#141923] text-sky-300 text-[11px] font-mono font-semibold">Client Pack</a>
+          <button type="button" onclick="openGns3Modal()" class="flex-1 text-center py-1 rounded border border-[#232b3a] bg-[#141923] text-slate-200 text-[11px] font-mono flex items-center justify-center gap-1">
+            <span id="mobile-gns3-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span>GNS3 Live</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE VIEW -->
+    <main class="flex-1 min-w-0 overflow-y-auto p-4 lg:p-5 space-y-5">
+
+      <!-- ================================================================== -->
+      <!-- 1. TOPOLOGY STUDIO (Packet Tracer Logical Workspace + Operations) -->
+      <!-- ================================================================== -->
+      <div id="overview-tab" class="tab-content space-y-4">
+
+        <!-- Unified Inline Engineering Metrics Strip (No bulky cards) -->
+        <div class="nf-panel rounded-md grid grid-cols-2 lg:grid-cols-4">
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3 border-b lg:border-b-0 border-r border-[#232b3a]">
+            <div>
+              <div class="text-[11px] text-slate-400 font-medium">Managed Nodes</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5" id="stat-types-breakdown">0 Routers / 0 Switches / 0 Hosts</div>
+            </div>
+            <div class="text-lg font-semibold font-mono tabular-nums text-white" id="stat-total-devices">0</div>
+          </div>
+
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3 border-b lg:border-b-0 lg:border-r border-[#232b3a]">
+            <div>
+              <div class="text-[11px] text-slate-400 font-medium">Golden Config Drift</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Baseline verification</div>
+            </div>
+            <div class="text-lg font-semibold font-mono tabular-nums text-amber-400" id="stat-drift-events">0</div>
+          </div>
+
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3 border-r border-[#232b3a]">
+            <div>
+              <div class="text-[11px] text-slate-400 font-medium">Policy Compliance</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">SSH / NTP / SNMP / VLAN</div>
+            </div>
+            <div class="text-lg font-semibold font-mono tabular-nums text-emerald-400" id="stat-compliance-score">100%</div>
+          </div>
+
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] text-slate-400 font-medium">Telemetry Risk</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5" id="stat-risk-score">Score 10/100</div>
+            </div>
+            <div class="text-lg font-semibold font-mono tabular-nums text-emerald-400" id="stat-network-risk">LOW</div>
+          </div>
+        </div>
+
+        <!-- PACKET TRACER WORKBENCH FRAME -->
+        <div class="nf-panel rounded-md overflow-hidden">
+          <!-- CAD Action Toolbar -->
+          <div class="px-3 py-2 bg-[#0d1118] border-b border-[#232b3a] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Cursor Mode Tools -->
+              <div class="flex items-center gap-1 sm:pr-2 sm:border-r sm:border-[#232b3a]">
+                <button type="button" onclick="setPtTool('select')" id="pt-tool-select" class="pt-tool-btn px-2.5 py-1 rounded bg-[#0284c7] text-white font-semibold border border-[#0ea5e9] flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4l7 16 2.5-6.5L20 11 4 4z"/></svg>
+                  <span>Select</span>
+                </button>
+                <button type="button" onclick="setPtTool('pdu')" id="pt-tool-pdu" class="pt-tool-btn px-2.5 py-1 rounded bg-[#151b26] hover:bg-[#1d2534] text-slate-300 font-medium border border-[#252e3f] flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                  <span>Simple PDU</span>
+                </button>
+                <button type="button" onclick="setPtTool('delete')" id="pt-tool-delete" class="pt-tool-btn px-2.5 py-1 rounded bg-[#151b26] hover:bg-[#1d2534] text-slate-300 font-medium border border-[#252e3f] flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+                  <span>Delete</span>
+                </button>
+              </div>
+
+              <!-- Lab Actions -->
+              <button type="button" onclick="clearAllDevices()" class="px-2.5 py-1 rounded bg-[#151b26] hover:bg-red-950/50 text-red-300 border border-[#2a3446] hover:border-red-800/70 font-medium transition-colors">
+                Blank Canvas
+              </button>
+              <button type="button" onclick="loadSampleLab()" class="px-2.5 py-1 rounded bg-[#151b26] hover:bg-[#1d2534] text-slate-300 border border-[#252e3f] font-medium transition-colors">
+                Sample Lab
+              </button>
+              <button type="button" onclick="autoArrangeCanvas()" class="px-2.5 py-1 rounded bg-[#151b26] hover:bg-[#1d2534] text-slate-300 border border-[#252e3f] font-medium transition-colors">
+                Auto-Layout
+              </button>
+              <button type="button" onclick="toggleCanvasTheme()" id="pt-theme-btn" class="px-2.5 py-1 rounded bg-[#151b26] hover:bg-[#1d2534] text-slate-300 border border-[#252e3f] font-mono transition-colors">
+                Canvas: Light
+              </button>
+              <div class="inline-flex items-center rounded border border-[#252e3f] bg-[#151b26] overflow-hidden font-mono text-[11px]">
+                <button type="button" onclick="zoomCanvasBy(0.85)" class="px-2 py-1 text-slate-300 hover:bg-[#1d2534] hover:text-white" title="Zoom Out">-</button>
+                <button type="button" onclick="resetCanvasZoom()" class="px-2 py-1 text-slate-300 border-x border-[#252e3f] hover:bg-[#1d2534] hover:text-white" title="Fit All">Fit</button>
+                <button type="button" onclick="zoomCanvasBy(1.18)" class="px-2 py-1 text-slate-300 hover:bg-[#1d2534] hover:text-white" title="Zoom In">+</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="pt-active-mode-hint" class="text-[11px] font-mono text-slate-400">
+                Select tool — drag nodes or click to open Config/CLI
+              </span>
+              <button type="button" onclick="openGeminiTroubleshooter()" class="px-3 py-1 rounded bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-700/80 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Fix Links &amp; Verify (AI)</span>
+              </button>
+              <button type="button" onclick="openGeminiArchitectModal()" class="px-3 py-1 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2l2.1 2.1m0-11.4l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>
+                <span>Auto-Wire &amp; Config (Gemini)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- LOGICAL DRAFTING CANVAS -->
+          <div class="relative w-full overflow-hidden select-none pt-theme-light h-[430px] md:h-[500px]" id="canvas-container"
+               ondragover="onCanvasDragOver(event)" ondrop="onCanvasDrop(event)" onclick="onCanvasClick(event)">
+            <div id="canvas-scroll-viewport" class="w-full h-full overflow-hidden">
+              <svg id="topology-svg" class="w-full h-full" viewBox="0 0 920 465" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <!-- Light drafting 2-tier CAD grid -->
+                  <pattern id="ptGridMinorLight" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e9eef5" stroke-width="0.7"/>
+                  </pattern>
+                  <pattern id="ptGridMajorLight" width="120" height="120" patternUnits="userSpaceOnUse">
+                    <rect width="120" height="120" fill="url(#ptGridMinorLight)"/>
+                    <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#dce4ef" stroke-width="1"/>
+                  </pattern>
+
+                  <!-- Dark blueprint 2-tier CAD grid -->
+                  <pattern id="ptGridMinorDark" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#161d28" stroke-width="0.7"/>
+                  </pattern>
+                  <pattern id="ptGridMajorDark" width="120" height="120" patternUnits="userSpaceOnUse">
+                    <rect width="120" height="120" fill="url(#ptGridMinorDark)"/>
+                    <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#1f2938" stroke-width="1"/>
+                  </pattern>
+                </defs>
+
+                <rect id="svg-bg-rect" x="-2000" y="-2000" width="6000" height="6000" fill="url(#ptGridMajorLight)" />
+                <g id="svg-zones-group"></g>
+                <g id="svg-links-group"></g>
+                <line id="svg-preview-cable" x1="0" y1="0" x2="0" y2="0" stroke="#0284c7" stroke-width="2" stroke-dasharray="5,4" class="hidden pointer-events-none" />
+                <g id="svg-packets-group"></g>
+                <g id="svg-nodes-group"></g>
+              </svg>
+            </div>
+
+            <!-- Inline Port Picker Popover -->
+            <div id="pt-port-popover" class="hidden absolute z-40 nf-panel rounded shadow-xl p-2 w-48 max-h-56 overflow-y-auto text-xs font-mono" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-between border-b border-[#232b3a] pb-1 mb-1">
+                <span class="font-semibold text-sky-300 text-[11px]" id="pt-port-popover-title">Interfaces</span>
+                <button type="button" onclick="hidePortPopover()" class="text-slate-400 hover:text-white leading-none">&times;</button>
+              </div>
+              <div id="pt-port-popover-list" class="space-y-0.5"></div>
+            </div>
+
+            <!-- Blank Workspace Hint -->
+            <div id="pt-empty-overlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-20 p-4">
+              <div class="bg-[#111620] border border-dashed border-[#38475e] rounded-md px-6 py-5 max-w-md text-center space-y-2.5 shadow-md pointer-events-auto">
+                <div class="text-sm font-semibold text-white">Empty Logical Workspace</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Drag or click a Router, Switch, or Host from the dock below to start building your network, then run <span class="text-sky-400 font-medium">Auto-Wire &amp; Config (Gemini)</span>.
+                </p>
+                <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+                  <button type="button" onclick="switchTab('copilot')" class="px-3 py-1 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold transition-colors">
+                    AI Project Chat (Text / Images)
+                  </button>
+                  <button type="button" onclick="loadSampleLab()" class="px-3 py-1 rounded bg-[#161c28] hover:bg-[#1e2636] text-slate-300 border border-[#232b3a] text-[11px] font-medium transition-colors">
+                    Load 10-Node Sample Lab
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Link Inspection Tooltip -->
+            <div id="canvas-link-tooltip" class="hidden absolute pointer-events-none z-30 nf-panel text-slate-200 text-xs p-2.5 rounded shadow-lg max-w-xs"></div>
+
+            <!-- Subtle Workspace Legend -->
+            <div class="absolute top-2.5 left-3 flex items-center gap-2 pointer-events-none z-10 font-mono text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-[#111620]/90 text-slate-200 border border-[#232b3a]">Logical</span>
+              <span class="px-2 py-0.5 rounded bg-[#111620]/90 text-emerald-400 border border-[#232b3a]">&#9650; UP</span>
+              <span class="px-2 py-0.5 rounded bg-[#111620]/90 text-amber-400 border border-[#232b3a]">&#9650; STP/Notice</span>
+              <span class="px-2 py-0.5 rounded bg-[#111620]/90 text-red-400 border border-[#232b3a]">&#9650; Error</span>
+            </div>
+          </div>
+
+          <!-- DOCKED HARDWARE & CABLE COMPONENT TRAY -->
+          <div class="bg-[#0f131b] border-t border-[#232b3a] p-2.5 flex flex-col lg:flex-row gap-2.5">
+            <!-- Category Selector -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5 lg:w-48 shrink-0">
+              <button type="button" onclick="selectDockCategory('routers')" id="dock-cat-routers" class="dock-cat-btn px-2 py-1.5 rounded bg-[#162336] border border-[#0284c7] text-sky-200 text-[11px] font-semibold flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/></svg>
+                <span>Routers</span>
+              </button>
+              <button type="button" onclick="selectDockCategory('switches')" id="dock-cat-switches" class="dock-cat-btn px-2 py-1.5 rounded bg-[#0d1118] border border-[#232b3a] text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M7 10h6M17 14h-6"/></svg>
+                <span>Switches</span>
+              </button>
+              <button type="button" onclick="selectDockCategory('end_devices')" id="dock-cat-end_devices" class="dock-cat-btn px-2 py-1.5 rounded bg-[#0d1118] border border-[#232b3a] text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+                <span>End Hosts</span>
+              </button>
+              <button type="button" onclick="selectDockCategory('cables')" id="dock-cat-cables" class="dock-cat-btn px-2 py-1.5 rounded bg-[#0d1118] border border-[#232b3a] text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M13 3L4 14h7v7l9-11h-7V3z"/></svg>
+                <span>Cables</span>
+              </button>
+            </div>
+
+            <!-- Component Cards -->
+            <div id="pt-dock-items" class="flex-1 flex flex-wrap items-center gap-2 nf-subpanel rounded p-2"></div>
+
+            <!-- Dialog Shortcuts -->
+            <div class="flex lg:flex-col justify-center gap-1.5 shrink-0">
+              <button type="button" onclick="openConnectCableModal()" class="px-3 py-1.5 rounded bg-[#161c28] hover:bg-[#1d2536] text-slate-300 border border-[#232b3a] text-[11px] font-medium transition-colors">
+                Connect Dialog
+              </button>
+              <button type="button" onclick="openPingModal()" class="px-3 py-1.5 rounded bg-[#161c28] hover:bg-[#1d2536] text-emerald-300 border border-[#232b3a] text-[11px] font-medium transition-colors">
+                Ping Utility
+              </button>
+            </div>
+          </div>
+
+          <!-- ASYMMETRIC SIMULATION CONSOLE (7fr) + REALTIME PDU TABLE (5fr) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 border-t border-[#232b3a] bg-[#0b0e14] text-xs font-mono">
+            <div class="lg:col-span-7 p-2.5 border-b lg:border-b-0 lg:border-r border-[#232b3a] space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-300">Simulation &amp; Protocol Log</span>
+                <span id="pdu-last-status" class="text-slate-500">Ready</span>
+              </div>
+              <div id="pdu-console-output" class="bg-[#080a0f] rounded p-2 text-[11px] text-slate-300 h-24 overflow-y-auto space-y-0.5 border border-[#1d2432]">
+                <div class="text-slate-500">Ready. Place devices from the dock or wire links directly on the canvas.</div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-300">Realtime PDU Scenarios</span>
+                <button type="button" onclick="clearPduHistory()" class="text-[10px] text-slate-400 hover:text-white underline">Clear</button>
+              </div>
+              <div class="bg-[#080a0f] rounded border border-[#1d2432] h-24 overflow-y-auto">
+                <table class="w-full text-left text-[10px] tabular-nums">
+                  <thead class="bg-[#111620] text-slate-400 sticky top-0">
+                    <tr>
+                      <th class="px-2 py-1 font-medium">Time</th>
+                      <th class="px-2 py-1 font-medium">Status</th>
+                      <th class="px-2 py-1 font-medium">Source</th>
+                      <th class="px-2 py-1 font-medium">Target</th>
+                      <th class="px-2 py-1 font-medium">Proto</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pt-pdu-table-body" class="divide-y divide-[#1a202c]">
+                    <tr><td colspan="5" class="px-2 py-4 text-center text-slate-500">No PDUs transmitted yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ASYMMETRIC OPERATIONS ROW: DEVICE INVENTORY (8 cols) + LIVE TELEMETRY (4 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Device Inventory Table -->
+          <div class="lg:col-span-8 nf-panel rounded-md overflow-hidden flex flex-col h-full">
+            <div class="px-4 py-3 border-b border-[#232b3a] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Topology Inventory</h2>
+                <p class="text-[11px] text-slate-400">Managed routers, Catalyst switches, and end hosts</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openAddDeviceModal()" class="text-xs px-2.5 py-1 bg-[#161c28] hover:bg-[#1d2536] text-sky-300 rounded border border-[#2a3446] font-medium">+ Add</button>
+                <button type="button" onclick="loadDevices()" class="text-xs px-2.5 py-1 bg-[#161c28] hover:bg-[#1d2536] text-slate-300 rounded border border-[#232b3a]">Refresh</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto overflow-y-auto max-h-[348px] flex-1">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#0d1118] text-slate-400 border-b border-[#232b3a] text-[11px] sticky top-0 z-10">
+                  <tr>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium">Type</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium">Hostname</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium hidden md:table-cell">Role</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium">IPv4</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium hidden sm:table-cell">State</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium hidden sm:table-cell">CPU / Risk</th>
+                    <th class="px-1.5 sm:px-3 py-2 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-devices-body" class="divide-y divide-[#1c2330]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Telemetry Trend Chart -->
+          <div class="lg:col-span-4 nf-panel rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <div class="flex items-center justify-between shrink-0">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Live Node Telemetry</h2>
+                <p class="text-[11px] text-slate-400">CPU load &amp; interface error trend</p>
+              </div>
+              <span class="text-[10px] font-mono text-slate-500">25m window</span>
+            </div>
+            <div class="flex-1 min-h-[210px] relative">
+              <canvas id="overviewTelemetryChart"></canvas>
+            </div>
+            <div class="border-t border-[#232b3a] pt-2.5 grid grid-cols-3 divide-x divide-[#232b3a] text-center shrink-0">
+              <div class="px-1">
+                <div class="text-[10px] text-slate-500">Online</div>
+                <div id="telemetry-online-summary" class="text-xs font-mono font-semibold text-emerald-400 tabular-nums mt-0.5">0 / 0</div>
+              </div>
+              <div class="px-1">
+                <div class="text-[10px] text-slate-500">Avg CPU</div>
+                <div id="telemetry-avg-cpu" class="text-xs font-mono font-semibold text-slate-200 tabular-nums mt-0.5">0.0%</div>
+              </div>
+              <div class="px-1">
+                <div class="text-[10px] text-slate-500">Peak Node</div>
+                <div id="telemetry-peak-node" class="text-xs font-mono font-semibold text-sky-400 tabular-nums mt-0.5">Idle</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 1B. AI PROJECT STUDIO (Multimodal Gemini Chat + Live Build Stage)  -->
+      <!-- ================================================================== -->
+      <div id="copilot-tab" class="tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b3a] pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">AI Project Studio</h2>
+            <p class="text-xs text-slate-400">Describe a network project or attach/paste diagram images; Gemini builds, configures, wires, and verifies everything live.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="copilot-mode-select" class="nf-input rounded px-2.5 py-1.5 font-mono text-[11px]" aria-label="Execution Mode">
+              <option value="auto">Mode: Auto (Chat, Build or Edit)</option>
+              <option value="new_project">Mode: New Project (Replace)</option>
+              <option value="modify">Mode: Modify Current Canvas</option>
+            </select>
+            <button type="button" onclick="clearCopilotConversation()" class="px-2.5 py-1.5 rounded bg-[#161c28] hover:bg-[#1e2636] text-slate-300 border border-[#232b3a] text-[11px]">Clear Chat</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- LEFT COLUMN (5 cols): MULTIMODAL PROJECT CHAT -->
+          <div class="lg:col-span-5 nf-panel rounded-md flex flex-col h-[540px] lg:h-[640px] overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#0d1118] border-b border-[#232b3a] flex items-center justify-between shrink-0 text-xs">
+              <span class="font-semibold text-white">Gemini Architect Conversation</span>
+              <span class="text-[10px] font-mono text-slate-400">Supports Arabic / English / Images</span>
+            </div>
+
+            <!-- Thread -->
+            <div id="copilot-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3">
+              <div id="copilot-empty-starter-card" class="nf-subpanel rounded p-4 space-y-3 text-xs">
+                <div class="font-semibold text-slate-100">Start a Full Network Project</div>
+                <p dir="auto" class="text-[11px] text-slate-400 leading-relaxed">
+                  اكتب متطلبات المشروع أو ارفع/الصق (<span class="font-mono text-sky-300">Ctrl+V</span>) صورة لشبكة أو رسمة سبورة أو لقطة Packet Tracer، وسيقوم Gemini بوضع الأجهزة، توصيل الكابلات الخضراء، كتابة أوامر IOS، واختبار الـ Ping أمامك لحظة بلحظة.
+                </p>
+                <div class="space-y-1.5 pt-1">
+                  <button type="button" dir="auto" onclick="useCopilotStarter('اعمل مشروع شبكة شركة من الصفر: 2 راوتر (R1, R2) مربوطين بكابل Serial WAN مع OSPF Area 0، وكل راوتر متصل بسويتش توزيع وسويتشين وصول، و4 أجهزة كمبيوتر + سيرفر DNS/Web (SRV1)، مع توزيع IP متوافق وDHCP وSSH v2 بحيث كل اللمبات خضراء والـ Ping ينجح بين الجميع.', 'new_project')" class="w-full text-start px-3 py-2 rounded bg-[#141a25] hover:bg-[#1a2230] border border-[#253042] text-[11px] text-slate-200 transition-colors">
+                    شركة متكاملة: 2 Router WAN OSPF + Switches + PCs + Server
+                  </button>
+                  <button type="button" dir="auto" onclick="useCopilotStarter('Build a Router-on-a-Stick Inter-VLAN enterprise lab: 1 Router R1, 1 Switch SW1, 3 PCs in VLAN 10 (Sales), VLAN 20 (Engineering), VLAN 30 (Servers + SRV1), 802.1Q trunk port, sub-interfaces on R1 Gi0/0, full IOS configs and end-to-end verified Ping.', 'new_project')" class="w-full text-start px-3 py-2 rounded bg-[#141a25] hover:bg-[#1a2230] border border-[#253042] text-[11px] text-slate-200 transition-colors">
+                    Inter-VLAN Lab: VLAN 10 / 20 / 30 + Router-on-a-Stick + Server
+                  </button>
+                  <button type="button" dir="auto" onclick="useCopilotStarter('نفذ نفس الشبكة الموجودة في الصورة المرفقة بالكامل على اللوحة، اضبط كل الـ IPs والـ Subnet Masks والـ Gateways والـ Routing بحيث تكون كل التوصيلات خضراء وشغالة تمام.', 'new_project')" class="w-full text-start px-3 py-2 rounded bg-[#141a25] hover:bg-[#1a2230] border border-[#253042] text-[11px] text-slate-200 transition-colors">
+                    تنفيذ شبكة من صورة مرفقة (Diagram to Live Lab)
+                  </button>
+                  <button type="button" dir="auto" onclick="useCopilotStarter('اشرح لي الشبكة الموجودة حالياً بالتفصيل وهل فيها أي أخطاء في الـ IPs أو الـ DHCP أو الـ Routing؟', 'auto')" class="w-full text-start px-3 py-2 rounded bg-[#141a25] hover:bg-[#1a2230] border border-[#253042] text-[11px] text-slate-200 transition-colors">
+                    محادثة وسؤال: اشرح الشبكة الحالية وافحص أي مشاكل
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Composer with Image Drop + Paste -->
+            <div id="copilot-dropzone" class="p-3 bg-[#0d1118] border-t border-[#232b3a] space-y-2 shrink-0 transition-colors"
+                 ondragover="event.preventDefault(); this.classList.add('border-sky-500');"
+                 ondragleave="this.classList.remove('border-sky-500');"
+                 ondrop="onCopilotDrop(event)">
+              <div id="copilot-attachments" class="hidden flex flex-wrap gap-2 pb-1"></div>
+
+              <textarea id="copilot-input" dir="auto" rows="3"
+                        onpaste="onCopilotPaste(event)"
+                        onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendCopilotProjectMessage(); }"
+                        placeholder="اكتب فكرة المشروع أو اطلب تعديل الشبكة... (أو الصق صورة Ctrl+V)"
+                        class="w-full nf-input rounded p-2.5 text-xs resize-none"></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <input type="file" id="copilot-file-input" accept="image/*" multiple class="hidden" onchange="handleCopilotFilesSelected(this.files); this.value='';">
+                  <button type="button" onclick="document.getElementById('copilot-file-input').click()" class="px-2.5 py-1.5 rounded bg-[#161c28] hover:bg-[#1d2536] text-slate-200 border border-[#2a3446] text-[11px] font-medium flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+                    <span>Attach Image(s)</span>
+                  </button>
+                  <span class="text-[10px] font-mono text-slate-500 hidden sm:inline">Drop / Ctrl+V</span>
+                </div>
+                <button type="button" onclick="sendCopilotProjectMessage()" id="copilot-send-btn" class="px-4 py-1.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold transition-colors">
+                  Send / Execute
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (7 cols): LIVE STREAMING EXECUTION STAGE -->
+          <div class="lg:col-span-7 nf-panel rounded-md flex flex-col h-[540px] lg:h-[640px] overflow-hidden">
+            <!-- Stage Top Bar -->
+            <div class="px-4 py-2.5 bg-[#0d1118] border-b border-[#232b3a] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-white">Live Execution Stage</span>
+                <span id="copilot-live-status-pill" class="px-2 py-0.5 rounded border border-[#232b3a] bg-[#141923] text-slate-400 text-[10px] font-mono font-medium">Idle</span>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-mono">
+                <span id="copilot-live-counts" class="text-slate-400">0 Devices · 0 Links (0 UP)</span>
+                <button type="button" onclick="switchTab('overview')" class="text-sky-400 hover:underline">Open Studio</button>
+              </div>
+            </div>
+
+            <!-- Thin Execution Progress Line -->
+            <div class="h-1 bg-[#141923] w-full shrink-0">
+              <div id="copilot-live-progress-bar" class="h-full bg-[#0284c7] transition-all duration-200" style="width: 0%;"></div>
+            </div>
+
+            <!-- Live Streaming Blueprint SVG -->
+            <div class="relative flex-1 bg-[#0b0e14] overflow-hidden min-h-[290px]">
+              <svg id="copilot-live-svg" class="w-full h-full" viewBox="0 0 920 465" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="copilotGridMinorDark" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#161d28" stroke-width="0.7"/>
+                  </pattern>
+                  <pattern id="copilotGridMajorDark" width="120" height="120" patternUnits="userSpaceOnUse">
+                    <rect width="120" height="120" fill="url(#copilotGridMinorDark)"/>
+                    <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#1f2938" stroke-width="1"/>
+                  </pattern>
+                </defs>
+                <rect x="-2000" y="-2000" width="6000" height="6000" fill="url(#copilotGridMajorDark)" />
+                <g id="copilot-svg-zones"></g>
+                <g id="copilot-svg-links"></g>
+                <g id="copilot-svg-packets"></g>
+                <g id="copilot-svg-nodes"></g>
+              </svg>
+              <div id="copilot-stage-empty" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none p-4">
+                <div class="text-center space-y-1 bg-[#111620]/90 border border-dashed border-[#2b364a] rounded px-5 py-3">
+                  <div class="text-xs font-medium text-slate-300">Live Blueprint Preview</div>
+                  <div class="text-[11px] text-slate-500">Nodes, cables, configs, and Ping PDUs will execute and render live here.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Verification Readout Strip -->
+            <div class="border-t border-[#232b3a] bg-[#0f131b] grid grid-cols-3 divide-x divide-[#232b3a] text-center py-2 shrink-0 font-mono">
+              <div>
+                <div class="text-[10px] text-slate-500">Links Green</div>
+                <div id="copilot-verify-links" class="text-xs font-semibold text-emerald-400 tabular-nums mt-0.5">0 / 0 UP</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500">Ping Verification</div>
+                <div id="copilot-verify-pings" class="text-xs font-semibold text-sky-400 tabular-nums mt-0.5">0 / 0 OK</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500">Configs &amp; Baselines</div>
+                <div id="copilot-verify-configs" class="text-xs font-semibold text-slate-200 tabular-nums mt-0.5">0 Saved</div>
+              </div>
+            </div>
+
+            <!-- Execution Console Output -->
+            <div class="border-t border-[#232b3a] bg-[#080a0f] p-2.5 h-36 flex flex-col shrink-0">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
+                <span>REALTIME EXECUTION STREAM</span>
+                <button type="button" onclick="document.getElementById('copilot-exec-log').innerHTML='';" class="hover:text-white underline">Clear Log</button>
+              </div>
+              <div id="copilot-exec-log" class="flex-1 overflow-y-auto font-mono text-[11px] space-y-0.5 text-slate-300">
+                <div class="text-slate-500">Ready. Send a project description or diagram image to watch step-by-step execution.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden clone template for resetting chat empty card -->
+      <div id="copilot-empty-template" class="hidden nf-subpanel rounded p-4 space-y-3 text-xs">
+        <div class="font-semibold text-slate-100">New Project Conversation Ready</div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">Write your network project brief or attach/paste images below.</p>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 2. CONFIG & SAFE DEPLOY STUDIO                                     -->
+      <!-- ================================================================== -->
+      <div id="config-tab" class="tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b3a] pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Configuration Studio &amp; Safe Deployment</h2>
+            <p class="text-xs text-slate-400">Render validated Cisco IOS or host templates per device with pre/post snapshots.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded bg-[#161c28] text-sky-300 border border-[#2a3446] font-mono" id="config-target-type-badge">Cisco Switch</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Parameters Builder (5 cols) -->
+          <div class="lg:col-span-5 nf-panel p-4 rounded-md space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Target Device</label>
+              <select id="deploy-target-device" onchange="onTargetDeviceChanged()" class="w-full nf-input rounded p-2 text-xs font-mono"></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Category</label>
+              <div id="config-category-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Jinja2 Template</label>
+              <select id="deploy-template-name" onchange="onTemplatePresetChanged()" class="w-full nf-input rounded p-2 text-xs"></select>
+              <p class="text-[11px] text-slate-400 mt-1.5" id="template-description-text"></p>
+            </div>
+
+            <div class="space-y-2.5 pt-3 border-t border-[#232b3a]">
+              <div class="text-xs font-medium text-slate-300">Template Variables</div>
+              <div id="dynamic-params-container" class="space-y-2.5 text-xs nf-subpanel p-3 rounded"></div>
+            </div>
+
+            <button type="button" onclick="generateConfig()" class="w-full py-2 bg-[#0284c7] hover:bg-[#0369a1] text-xs font-semibold rounded text-white transition-colors">
+              Render Configuration
+            </button>
+          </div>
+
+          <!-- CLI Output & Safe Deployment (7 cols) -->
+          <div class="lg:col-span-7 nf-panel p-4 rounded-md flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold text-white">Generated CLI Output</h3>
+                  <span class="text-[10px] bg-[#161c28] text-slate-400 px-2 py-0.5 rounded border border-[#232b3a] font-mono" id="preview-syntax-badge">Cisco IOS</span>
+                </div>
+                <span class="text-[10px] text-emerald-400 font-mono">Pre-change backup active</span>
+              </div>
+              <textarea id="generated-config-box" rows="16" class="code-editor w-full nf-subpanel rounded p-3 text-xs text-emerald-300 resize-y h-[390px]" placeholder="! Choose a template on the left and click Render Configuration..."></textarea>
+            </div>
+
+            <div class="pt-3 border-t border-[#232b3a] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="deploy-confirm-check" class="rounded bg-[#0d1118] border-[#232b3a] text-sky-500">
+                  <span>Confirm safe deployment to target device</span>
+                </label>
+                <button type="button" onclick="copyGeneratedConfig()" class="text-xs text-sky-400 hover:text-sky-300 font-mono underline">
+                  Copy CLI
+                </button>
+              </div>
+
+              <div id="config-validate-result" class="hidden rounded border p-2.5 text-xs font-mono space-y-1"></div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" onclick="validateConfig()" id="btn-validate-config" class="py-2 px-3 bg-[#161c28] hover:bg-[#1e2636] text-sky-300 border border-[#2a3446] rounded text-xs font-semibold transition-colors">
+                  Validate Config
+                </button>
+                <button type="button" onclick="rollbackConfig()" id="btn-rollback-config" class="py-2 px-3 bg-[#24161a] hover:bg-[#331d23] text-amber-300 border border-amber-800/60 rounded text-xs font-semibold transition-colors">
+                  Rollback
+                </button>
+                <button type="button" onclick="deployConfig()" class="py-2 px-3 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-xs font-semibold transition-colors">
+                  Execute Safe Deployment
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 3. DRIFT DETECTION                                                 -->
+      <!-- ================================================================== -->
+      <div id="drift-tab" class="tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b3a] pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Configuration Drift &amp; Golden Baselines</h2>
+            <p class="text-xs text-slate-400">Compares active running configurations against approved Golden Config revisions.</p>
+          </div>
+          <button type="button" onclick="runDriftScan()" class="px-3 py-1.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold transition-colors">
+            Run Drift Scan
+          </button>
+        </div>
+
+        <div class="nf-panel rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0d1118] text-slate-400 border-b border-[#232b3a] text-[11px]">
+                <tr>
+                  <th class="px-3 py-2.5 font-medium">Device</th>
+                  <th class="px-3 py-2.5 font-medium">Severity</th>
+                  <th class="px-3 py-2.5 font-medium">Added</th>
+                  <th class="px-3 py-2.5 font-medium">Removed</th>
+                  <th class="px-3 py-2.5 font-medium">Detected</th>
+                  <th class="px-3 py-2.5 font-medium">Status</th>
+                  <th class="px-3 py-2.5 font-medium">Diff</th>
+                </tr>
+              </thead>
+              <tbody id="drift-table-body" class="divide-y divide-[#1c2330] font-mono">
+                <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No configuration drift detected.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 4. COMPLIANCE AUDITOR                                              -->
+      <!-- ================================================================== -->
+      <div id="compliance-tab" class="tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b3a] pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Policy Compliance Auditor</h2>
+            <p class="text-xs text-slate-400">Audits SSHv2 enforcement, NTP synchronization, SNMP restrictions, and management VLAN rules.</p>
+          </div>
+          <button type="button" onclick="runComplianceScan()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors">
+            Run Compliance Audit
+          </button>
+        </div>
+
+        <div class="nf-panel rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0d1118] text-slate-400 border-b border-[#232b3a] text-[11px]">
+                <tr>
+                  <th class="px-3 py-2.5 font-medium">Device</th>
+                  <th class="px-3 py-2.5 font-medium">Category</th>
+                  <th class="px-3 py-2.5 font-medium">Rule</th>
+                  <th class="px-3 py-2.5 font-medium">Status</th>
+                  <th class="px-3 py-2.5 font-medium">Details</th>
+                </tr>
+              </thead>
+              <tbody id="compliance-table-body" class="divide-y divide-[#1c2330] font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 5. PREDICTIVE HEALTH ENGINE                                        -->
+      <!-- ================================================================== -->
+      <div id="predictive-tab" class="tab-content hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#232b3a] pb-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Predictive Network Health &amp; Telemetry Analysis</h2>
+            <p class="text-xs text-slate-400">Deterministic rule thresholds, statistical Z-score anomaly detection, and weighted risk scoring (0-100).</p>
+          </div>
+          <button type="button" onclick="triggerDemoIncident()" class="px-3 py-1.5 rounded bg-amber-950/60 hover:bg-amber-900/60 text-amber-200 border border-amber-800/70 text-xs font-medium transition-colors">
+            Simulate Degradation (SW4)
+          </button>
+        </div>
+
+        <div id="predictive-alert-banner" class="nf-panel p-4 rounded-md flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Risk Assessment</div>
+            <div class="text-base font-semibold font-mono text-emerald-400 mt-1" id="pred-risk-title">NORMAL OPERATIONS (Score: 10/100)</div>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed" id="pred-risk-desc">All network devices are operating within normal baseline telemetry parameters.</p>
+          </div>
+          <div class="md:text-right shrink-0 font-mono text-[11px] space-y-0.5">
+            <div class="text-slate-400">Active Engine</div>
+            <div class="text-sky-300" id="pred-confidence-label">RULE_STATISTICAL_CONFIRMED</div>
+            <div class="text-slate-500">ML Status: Insufficient Labeled History</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 nf-panel p-4 rounded-md space-y-3">
+            <h3 class="text-sm font-semibold text-white">Weighted Factor Contributions</h3>
+            <div class="space-y-2.5" id="pred-factors-list"></div>
+          </div>
+
+          <div class="lg:col-span-5 nf-panel p-4 rounded-md space-y-3">
+            <h3 class="text-sm font-semibold text-white">Recommended Operator Action</h3>
+            <div id="pred-recommendation-box" class="p-3.5 nf-subpanel rounded text-xs font-mono text-slate-300 leading-relaxed min-h-[120px]">
+              No anomalies detected. Routine continuous telemetry polling active.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- 6. AUDIT TRAIL                                                     -->
+      <!-- ================================================================== -->
+      <div id="audit-tab" class="tab-content hidden space-y-4">
+        <div class="border-b border-[#232b3a] pb-3">
+          <h2 class="text-base font-semibold text-white">Administrative Audit Trail</h2>
+          <p class="text-xs text-slate-400">Immutable record of authentication, topology links, AI operations, and deployments.</p>
+        </div>
+        <div class="nf-panel rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0d1118] text-slate-400 border-b border-[#232b3a] text-[11px]">
+                <tr>
+                  <th class="px-3 py-2.5 font-medium">User</th>
+                  <th class="px-3 py-2.5 font-medium">Action</th>
+                  <th class="px-3 py-2.5 font-medium">Target</th>
+                  <th class="px-3 py-2.5 font-medium">Result</th>
+                  <th class="px-3 py-2.5 font-medium">Timestamp</th>
+                  <th class="px-3 py-2.5 font-medium">Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body" class="divide-y divide-[#1c2330]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD CUSTOM DEVICE -->
+  <div id="addDeviceModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-lg p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#232b3a] pb-3">
+        <h3 class="text-sm font-semibold text-white">Add Network Device</h3>
+        <button type="button" onclick="closeAddDeviceModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1.5">Device Class</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectDeviceType('router')" id="type-btn-router" class="type-btn px-3 py-2 rounded border border-[#232b3a] bg-[#0d1118] text-slate-300">Router</button>
+            <button type="button" onclick="selectDeviceType('switch')" id="type-btn-switch" class="type-btn px-3 py-2 rounded border border-sky-600 bg-sky-950/50 text-sky-200 font-semibold">Switch</button>
+            <button type="button" onclick="selectDeviceType('pc')" id="type-btn-pc" class="type-btn px-3 py-2 rounded border border-[#232b3a] bg-[#0d1118] text-slate-300">PC / Host</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Hostname *</label>
+            <input type="text" id="new-dev-name" placeholder="R3, SW9, PC1" class="w-full nf-input rounded p-2 font-mono uppercase">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">IPv4 Address *</label>
+            <input type="text" id="new-dev-ip" placeholder="192.168.100.50" class="w-full nf-input rounded p-2 font-mono">
+          </div>
+        </div>
+
+        <div id="opts-router" class="hidden space-y-3 p-3 nf-subpanel rounded">
+          <div class="text-[11px] font-mono text-sky-300 uppercase">Router Parameters</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Routing Protocol</label>
+              <select id="router-routing" class="w-full nf-input rounded p-2">
+                <option value="OSPF">OSPF (Area 0)</option>
+                <option value="EIGRP">EIGRP (AS 100)</option>
+                <option value="RIP">RIP v2</option>
+                <option value="NONE">Static / None</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">WAN Interface IP</label>
+              <input type="text" id="router-wan-ip" value="10.0.0.1 255.255.255.252" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input type="checkbox" id="router-dhcp-check" class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Enable LAN DHCP pool</span>
+          </label>
+        </div>
+
+        <div id="opts-switch" class="space-y-3 p-3 nf-subpanel rounded">
+          <div class="text-[11px] font-mono text-slate-300 uppercase">Switch Parameters</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Management VLAN</label>
+              <input type="text" id="switch-mgmt-vlan" value="100" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">VLAN List</label>
+              <input type="text" id="switch-vlans" value="10:HR, 20:IT, 30:SALES" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input type="checkbox" id="switch-portfast-check" checked class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Enable STP PortFast on access interfaces</span>
+          </label>
+        </div>
+
+        <div id="opts-pc" class="hidden space-y-3 p-3 nf-subpanel rounded">
+          <div class="text-[11px] font-mono text-amber-300 uppercase">End Host Parameters</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Default Gateway</label>
+              <input type="text" id="pc-gateway" value="192.168.100.1" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Subnet Mask</label>
+              <input type="text" id="pc-mask" value="255.255.255.0" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input type="checkbox" id="pc-dhcp-check" class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Obtain IP via DHCP</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-[#232b3a] pt-3">
+        <button type="button" onclick="closeAddDeviceModal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Cancel</button>
+        <button type="button" onclick="submitNewDevice()" class="px-4 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-xs text-white rounded font-semibold">Add to Topology</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONNECT CABLE -->
+  <div id="connectCableModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-lg p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#232b3a] pb-3">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Connect Interface Cable</h3>
+          <p class="text-[11px] text-slate-400">Validates cable media and Layer 3 subnet compatibility</p>
+        </div>
+        <button type="button" onclick="closeConnectCableModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Cable Type</label>
+          <select id="cable-type-select" class="w-full nf-input rounded p-2 font-mono">
+            <option value="auto">Smart Auto-Select</option>
+            <option value="straight_through">Copper Straight-Through</option>
+            <option value="crossover">Copper Crossover</option>
+            <option value="serial">Serial DTE/DCE (WAN)</option>
+            <option value="fiber">Fiber Optic</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 nf-subpanel p-3.5 rounded">
+          <div class="space-y-2">
+            <div class="font-mono font-semibold text-sky-300 text-[11px]">Side A</div>
+            <select id="cable-src-device" onchange="onCableSourceDeviceChanged()" class="w-full nf-input rounded p-1.5 font-mono"></select>
+            <select id="cable-src-port" class="w-full nf-input rounded p-1.5 font-mono"></select>
+          </div>
+          <div class="space-y-2 border-l border-[#232b3a] pl-3">
+            <div class="font-mono font-semibold text-emerald-300 text-[11px]">Side B</div>
+            <select id="cable-tgt-device" onchange="onCableTargetDeviceChanged()" class="w-full nf-input rounded p-1.5 font-mono"></select>
+            <select id="cable-tgt-port" class="w-full nf-input rounded p-1.5 font-mono"></select>
+          </div>
+        </div>
+
+        <div id="cable-error-box" class="hidden p-2.5 bg-red-950/50 border border-red-800/70 text-red-300 rounded text-xs font-mono"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-[#232b3a] pt-3">
+        <button type="button" onclick="closeConnectCableModal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Cancel</button>
+        <button type="button" onclick="submitCreateLink()" class="px-4 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-xs text-white rounded font-semibold">Validate &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PING / SIMPLE PDU -->
+  <div id="pingModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-md p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#232b3a] pb-3">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Send ICMP PDU (Ping)</h3>
+          <p class="text-[11px] text-slate-400">Tests path continuity, link health, and L3 gateways</p>
+        </div>
+        <button type="button" onclick="closePingModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Source Node</label>
+          <select id="ping-src-device" class="w-full nf-input rounded p-2 font-mono"></select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Destination Node</label>
+          <select id="ping-tgt-device" class="w-full nf-input rounded p-2 font-mono"></select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-[#232b3a] pt-3">
+        <button type="button" onclick="closePingModal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Cancel</button>
+        <button type="button" onclick="submitPingSimulation()" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-xs text-white rounded font-semibold">Transmit PDU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LINK DETAILS -->
+  <div id="linkDetailsModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-sm p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#232b3a] pb-3">
+        <h3 class="text-sm font-semibold text-white">Link Properties</h3>
+        <button type="button" onclick="closeLinkDetailsModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div id="link-modal-details-content" class="text-xs space-y-2 font-mono"></div>
+      <div class="flex justify-between items-center border-t border-[#232b3a] pt-3">
+        <button type="button" onclick="deleteCurrentSelectedLink()" class="px-3 py-1.5 bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-800/70 rounded text-xs font-medium">Disconnect</button>
+        <button type="button" onclick="closeLinkDetailsModal()" class="px-3 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DRIFT DIFF INSPECTOR -->
+  <div id="diffModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-2xl shadow-xl flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3 border-b border-[#232b3a] flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white" id="diff-modal-title">Configuration Diff</h3>
+        <button type="button" onclick="closeDiffModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div id="diff-modal-lines" class="p-4 bg-[#080a0f] font-mono text-xs overflow-y-auto space-y-0.5 flex-1"></div>
+      <div class="px-5 py-3 border-t border-[#232b3a] flex justify-end">
+        <button type="button" onclick="closeDiffModal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PACKET TRACER DEVICE INSPECTOR (Config / CLI / Full Running Config) -->
+  <div id="ptDeviceModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-3xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden">
+      <div class="px-5 py-3 bg-[#0d1118] border-b border-[#232b3a] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span id="pt-dev-modal-title">Device</span>
+            <span id="pt-dev-modal-type-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-[#162336] text-sky-300 border border-[#264163] font-mono uppercase">SWITCH</span>
+          </h3>
+          <p class="text-[11px] text-slate-400 font-mono" id="pt-dev-modal-subtitle">Device Inspector</p>
+        </div>
+        <button type="button" onclick="closePtDeviceModal()" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+
+      <div class="px-5 pt-2 bg-[#111620] border-b border-[#232b3a] flex gap-4 text-xs font-medium">
+        <button type="button" onclick="switchPtModalTab('config')" id="pt-tab-btn-config" class="pt-modal-tab py-2 border-b-2 border-[#0ea5e9] text-white">Config &amp; IP</button>
+        <button type="button" onclick="switchPtModalTab('cli')" id="pt-tab-btn-cli" class="pt-modal-tab py-2 border-b-2 border-transparent text-slate-400 hover:text-white">CLI / Terminal</button>
+        <button type="button" onclick="switchPtModalTab('fullcfg')" id="pt-tab-btn-fullcfg" class="pt-modal-tab py-2 border-b-2 border-transparent text-slate-400 hover:text-white">Running Config</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Tab 1: Config & Interfaces -->
+        <div id="pt-modal-tab-config" class="pt-modal-panel space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 nf-subpanel p-3.5 rounded">
+            <div>
+              <label class="block text-slate-400 mb-1">Hostname</label>
+              <input type="text" id="pt-edit-name" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Primary IPv4</label>
+              <input type="text" id="pt-edit-ip" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Subnet Mask</label>
+              <input type="text" id="pt-edit-mask" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Default Gateway</label>
+              <input type="text" id="pt-edit-gw" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">DNS Server</label>
+              <input type="text" id="pt-edit-dns" class="w-full nf-input rounded p-2 font-mono">
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="savePtDeviceBasicConfig()" class="w-full py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded transition-colors">
+                Save &amp; Revalidate
+              </button>
+            </div>
+          </div>
+
+          <div class="nf-subpanel p-3.5 rounded space-y-2">
+            <div class="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Interface Connections</div>
+            <div id="pt-edit-ports-list" class="space-y-1.5 font-mono text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: CLI Terminal -->
+        <div id="pt-modal-tab-cli" class="pt-modal-panel hidden space-y-3 text-xs">
+          <div id="pt-cli-quick-cmds" class="flex flex-wrap gap-1.5"></div>
+          <div id="pt-cli-screen" class="bg-[#07090d] border border-[#232b3a] rounded p-3 font-mono text-[11px] text-emerald-300 h-64 overflow-y-auto whitespace-pre-wrap"></div>
+          <div class="flex gap-2">
+            <span id="pt-cli-prompt" class="px-2.5 py-2 nf-subpanel rounded font-mono text-sky-400 font-semibold">Router#</span>
+            <input type="text" id="pt-cli-input" onkeydown="if(event.key==='Enter') submitCliCommand()" placeholder="Enter command (e.g. show ip int brief, ping 192.168.10.1, ?)" class="flex-1 nf-input rounded px-3 py-2 font-mono text-xs">
+            <button type="button" onclick="submitCliCommand()" class="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded">Run</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Full IOS / PT Config -->
+        <div id="pt-modal-tab-fullcfg" class="pt-modal-panel hidden space-y-3 text-xs">
+          <p class="text-slate-400 text-[11px]">Complete device configuration stored in Golden Baseline (paste directly into Cisco Packet Tracer CLI or edit below):</p>
+          <textarea id="pt-fullcfg-textarea" class="code-editor w-full h-72 nf-subpanel rounded p-3 text-xs text-emerald-300"></textarea>
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="copyPtFullConfig()" class="px-3 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-slate-200 border border-[#232b3a] rounded font-medium">Copy Config</button>
+            <button type="button" onclick="savePtFullConfig()" class="px-4 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded font-semibold">Apply &amp; Revalidate</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-[#0d1118] border-t border-[#232b3a] flex justify-between items-center text-xs">
+        <button type="button" onclick="deleteCurrentModalDevice()" class="px-3 py-1.5 bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/70 rounded font-medium">Delete Device</button>
+        <button type="button" onclick="closePtDeviceModal()" class="px-4 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-slate-200 border border-[#232b3a] rounded font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GEMINI AI NETWORK ARCHITECT -->
+  <div id="geminiArchitectModal" class="fixed inset-0 nf-modal-backdrop z-50 hidden flex items-center justify-center p-4">
+    <div class="nf-panel rounded-md w-full max-w-2xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#0d1118] border-b border-[#232b3a] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Gemini Network Architect</h3>
+          <p class="text-[11px] text-slate-400">Designs physical links, IP addressing plans, and complete IOS/host configs for canvas devices</p>
+        </div>
+        <button type="button" onclick="closeGeminiArchitectModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+        <!-- API Key & Model Setup -->
+        <div class="nf-subpanel rounded p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="font-medium text-slate-200 flex items-center gap-2">
+              <span>Google Gemini API Credentials</span>
+              <span id="gemini-modal-status-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-800/80 font-mono">Checking...</span>
+            </div>
+            <button type="button" onclick="document.getElementById('gemini-key-editor').classList.toggle('hidden')" class="text-[11px] text-sky-400 hover:underline font-medium">Configure Key</button>
+          </div>
+
+          <div id="gemini-key-editor" class="space-y-2.5 pt-2 border-t border-[#232b3a]">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div class="md:col-span-2">
+                <label class="block text-slate-400 mb-1">GEMINI API KEY(s) <span class="text-sky-400 text-[10px]">(Multi-Key Pool supported: paste 1 or more keys separated by commas)</span></label>
+                <input type="password" id="gemini-api-key-input" placeholder="AIza... or key1, key2, key3" class="w-full nf-input rounded p-2 font-mono text-xs">
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Model</label>
+                <select id="gemini-model-select" class="w-full nf-input rounded p-2 font-mono text-xs">
+                  <option value="gemini-flash-lite-latest" selected>gemini-flash-lite-latest (Recommended · Fast)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                  <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                  <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="saveGeminiKeySettings()" class="px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded font-medium">Save to .env</button>
+              <button type="button" onclick="testGeminiApi()" class="px-3 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-slate-200 border border-[#232b3a] rounded font-medium">Test Connection</button>
+              <span id="gemini-test-feedback" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Topology Design Prompt -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-medium text-slate-200">Architecture Prompt (Arabic or English)</label>
+            <span class="text-[11px] font-mono text-sky-300" id="gemini-device-count-pill">0 Devices Placed</span>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setGeminiPreset('ospf_dhcp')" class="px-2.5 py-1 rounded bg-[#161c28] hover:bg-[#1d2534] text-slate-200 border border-[#232b3a] text-[11px]">OSPF + DHCP + End-to-End Ping</button>
+            <button type="button" onclick="setGeminiPreset('intervlan')" class="px-2.5 py-1 rounded bg-[#161c28] hover:bg-[#1d2534] text-slate-200 border border-[#232b3a] text-[11px]">Inter-VLAN (VLAN 10 &amp; 20)</button>
+            <button type="button" onclick="setGeminiPreset('eigrp_wan')" class="px-2.5 py-1 rounded bg-[#161c28] hover:bg-[#1d2534] text-slate-200 border border-[#232b3a] text-[11px]">WAN Serial + EIGRP</button>
+            <button type="button" onclick="setGeminiPreset('arabic_auto')" class="px-2.5 py-1 rounded bg-[#161c28] hover:bg-[#1d2534] text-slate-200 border border-[#232b3a] text-[11px]">توصيل كامل + OSPF + DHCP</button>
+            <button type="button" onclick="setGeminiPreset('arabic_fix')" class="px-2.5 py-1 rounded bg-emerald-950/50 hover:bg-emerald-900/50 text-emerald-300 border border-emerald-800/70 text-[11px]">إصلاح الأعطال وتخضير اللمبات</button>
+          </div>
+
+          <textarea id="gemini-design-prompt" rows="3" placeholder="Example: Connect all placed routers, switches, and PCs cleanly, configure OSPF Area 0, DHCP pools, and full sub-interface/VLAN addressing..." class="w-full nf-input rounded p-3 text-xs"></textarea>
+
+          <label class="flex items-center gap-2 text-slate-300 pt-1 cursor-pointer">
+            <input type="checkbox" id="gemini-replace-links" checked class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Rewire canvas cleanly (replace existing cables)</span>
+          </label>
+        </div>
+
+        <div id="gemini-result-box" class="hidden nf-subpanel border-emerald-800/70 rounded p-3.5 space-y-2">
+          <div class="font-semibold text-emerald-400 flex flex-wrap items-center justify-between gap-2">
+            <span id="gemini-result-title">Design Applied Successfully</span>
+            <span id="gemini-result-meta" class="text-[10px] font-mono text-slate-400"></span>
+          </div>
+          <div id="gemini-result-summary" class="text-slate-200 text-xs leading-relaxed"></div>
+          <div id="gemini-result-plan" class="text-[11px] font-mono text-sky-300 space-y-0.5"></div>
+        </div>
+        <div id="gemini-error-box" class="hidden bg-red-950/50 border border-red-800/70 rounded p-3 text-red-300 font-mono text-xs"></div>
+      </div>
+
+      <div class="px-5 py-3 bg-[#0d1118] border-t border-[#232b3a] flex flex-wrap justify-between items-center gap-2">
+        <button type="button" onclick="closeGeminiArchitectModal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Close</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="runGeminiDiagnoseAndFix()" id="gemini-fix-btn" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-xs text-white rounded font-semibold flex items-center gap-1.5">
+            <span>Diagnose &amp; Fix Links</span>
+          </button>
+          <button type="button" onclick="runGeminiAutoConfigure()" id="gemini-run-btn" class="px-4 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-xs text-white rounded font-semibold flex items-center gap-2">
+            <span>Auto-Wire &amp; Configure All</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- GNS3 LIVE INTEGRATION MODAL                                        -->
+  <!-- ================================================================== -->
+  <div id="gns3Modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#12161f] border border-[#232b3a] rounded-md w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-[#0d1118] border-b border-[#232b3a] flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          <h3 class="text-sm font-semibold text-white">GNS3 Live Server Sync</h3>
+          <span id="gns3-modal-status-badge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono">Checking...</span>
+        </div>
+        <button type="button" onclick="closeGns3Modal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <!-- GNS3 Server Connection Settings -->
+        <div class="nf-subpanel rounded p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-200">GNS3 Server Connection</span>
+            <span id="gns3-status-detail" class="text-[11px] font-mono text-slate-400">Probing server...</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div class="md:col-span-3">
+              <label class="block text-slate-400 mb-1">GNS3 Server URL</label>
+              <input type="text" id="gns3-server-url-input" value="http://127.0.0.1:3080" placeholder="http://127.0.0.1:3080" class="w-full nf-input rounded p-2 font-mono text-xs">
+            </div>
+            <div class="md:col-span-1">
+              <label class="block text-slate-400 mb-1">Username (Optional)</label>
+              <input type="text" id="gns3-username-input" placeholder="admin" class="w-full nf-input rounded p-2 font-mono text-xs">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-slate-400 mb-1">Password (Optional)</label>
+              <input type="password" id="gns3-password-input" placeholder="Leave blank if auth disabled" class="w-full nf-input rounded p-2 font-mono text-xs">
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveGns3Settings()" class="px-3 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-slate-200 border border-[#232b3a] rounded font-medium">Save &amp; Test Connection</button>
+            <span id="gns3-settings-feedback" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+        </div>
+
+        <!-- Sync Topology Section -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="font-medium text-slate-200">Project Name in GNS3</label>
+            <span id="gns3-node-count-pill" class="text-[11px] font-mono text-sky-300">0 Devices | 0 Links</span>
+          </div>
+          <input type="text" id="gns3-project-name-input" value="NetForge_Live_Topology" placeholder="NetForge_Live_Topology" class="w-full nf-input rounded p-2.5 font-mono text-xs">
+          <label class="flex items-center gap-2 text-slate-300 pt-1 cursor-pointer">
+            <input type="checkbox" id="gns3-auto-start" checked class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Auto-Start all nodes in GNS3 after creation</span>
+          </label>
+          <label class="flex items-center gap-2 text-slate-300 pt-0.5 cursor-pointer">
+            <input type="checkbox" id="gns3-push-configs" checked class="rounded bg-[#0d1118] border-[#232b3a]">
+            <span>Push IP/IOS Configs via Console</span>
+          </label>
+        </div>
+
+        <div id="gns3-result-box" class="hidden nf-subpanel border-emerald-800/70 rounded p-3.5 space-y-2">
+          <div class="font-semibold text-emerald-400 flex items-center justify-between">
+            <span>Topology Synced to GNS3</span>
+            <span id="gns3-result-meta" class="text-[10px] font-mono text-slate-400"></span>
+          </div>
+          <div id="gns3-result-summary" class="text-slate-200 text-xs"></div>
+          <div id="gns3-webui-link-wrap" class="pt-1"></div>
+        </div>
+
+        <div id="gns3-error-box" class="hidden bg-red-950/50 border border-red-800/70 rounded p-3 text-red-300 font-mono text-xs"></div>
+      </div>
+
+      <div class="px-5 py-3 bg-[#0d1118] border-t border-[#232b3a] flex flex-wrap justify-between items-center gap-2">
+        <button type="button" onclick="closeGns3Modal()" class="px-3.5 py-1.5 bg-[#161c28] hover:bg-[#1e2636] text-xs text-slate-300 rounded border border-[#232b3a]">Close</button>
+        <button type="button" onclick="pushTopologyToGns3()" id="gns3-sync-btn" class="px-4 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-xs text-white rounded font-semibold flex items-center gap-2">
+          <span>Push &amp; Sync to GNS3</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULAR WORKBENCH SCRIPTS -->
+  <script src="/static/js/core.js?v=1.3.2"></script>
+  <script src="/static/js/canvas.js?v=1.3.2"></script>
+  <script src="/static/js/copilot.js?v=1.3.5"></script>
+  <script src="/static/js/gemini.js?v=1.3.5"></script>
+  <script src="/static/js/gns3.js?v=1.0.0"></script>
+</body>
+</html>

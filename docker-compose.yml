@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: netforge
+      POSTGRES_USER: netforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-netforge_dev_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://netforge:${POSTGRES_PASSWORD:-netforge_dev_pass}@db:5432/netforge
+      REDIS_URL: redis://redis:6379/0
+      LAB_MODE: ${LAB_MODE:-live}
+      SECRET_KEY: ${SECRET_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      GNS3_SERVER_URL: ${GNS3_SERVER_URL:-http://host.docker.internal:3080}
+    volumes:
+      - ./configs:/app/configs
+
+volumes:
+  postgres_data:
+  redis_data:

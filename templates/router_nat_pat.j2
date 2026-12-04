@@ -1,0 +1,13 @@
+! ==============================================================================
+! Cisco NAT / PAT (Port Address Translation) Overload Template
+! ==============================================================================
+interface {{ inside_interface|default('GigabitEthernet0/0') }}
+ ip nat inside
+!
+interface {{ outside_interface|default('GigabitEthernet0/1') }}
+ ip nat outside
+!
+access-list {{ acl_number|default(1) }} permit {{ lan_network|default('192.168.10.0') }} {{ wildcard|default('0.0.0.255') }}
+!
+ip nat inside source list {{ acl_number|default(1) }} interface {{ outside_interface|default('GigabitEthernet0/1') }} overload
+!

@@ -1,0 +1,14 @@
+! ==============================================================================
+! Cisco Spanning Tree Protocol (STP) Hardening Template
+! ==============================================================================
+spanning-tree mode {{ stp_mode|default('rapid-pvst') }}
+spanning-tree portfast default
+spanning-tree portfast bpduguard default
+!
+{% if root_primary_vlans %}
+spanning-tree vlan {{ root_primary_vlans }} root primary
+{% endif %}
+{% if root_secondary_vlans %}
+spanning-tree vlan {{ root_secondary_vlans }} root secondary
+{% endif %}
+!

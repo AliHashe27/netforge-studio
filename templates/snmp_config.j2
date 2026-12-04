@@ -1,0 +1,4 @@
+! Auto-generated SNMP Policy
+snmp-server community {{ community|default('CiscoNetOps2026') }} RO
+snmp-server location {{ location|default('HQ-DataCenter') }}
+snmp-server contact {{ contact|default('netops@enterprise.corp') }}

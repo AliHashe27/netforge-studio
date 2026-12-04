@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetForge Studio — AI Network Automation &amp; Topology Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2'%3E%3Ccircle cx='12' cy='5' r='2.2'/%3E%3Ccircle cx='5' cy='19' r='2.2'/%3E%3Ccircle cx='19' cy='19' r='2.2'/%3E%3Cpath d='M10.7 6.8 L6.2 17M13.3 6.8 L17.8 17M7.2 19 H16.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#16a34a', 600: '#15803d' },
+            cisco: { 400: '#38bdf8', 500: '#0284c7', 600: '#0369a1' }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  <style>
+    body { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    code, pre, .font-mono { font-family: 'IBM Plex Mono', monospace; }
+  </style>
+</head>
+<body class="bg-[#0b0e14] text-slate-200 min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-white">
+
+  <!-- TOP NAVIGATION -->
+  <header class="border-b border-[#232b3a] bg-[#0f131b]/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <a href="/landing" class="flex items-center gap-2.5">
+        <div class="h-8 w-8 rounded border border-[#2c384e] bg-[#161d2b] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/>
+            <path d="M10.7 6.8 L6.2 17M13.3 6.8 L17.8 17M7.2 19 H16.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="text-sm font-semibold text-white tracking-tight">NetForge Studio</span>
+          <span class="ml-2 text-[10px] font-mono text-sky-300 border border-[#232b3a] bg-[#151a24] px-1.5 py-0.5 rounded hidden sm:inline">v2.0</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-xs font-medium text-slate-400">
+        <a href="#features" class="hover:text-white transition-colors">Capabilities</a>
+        <a href="#pricing" class="hover:text-white transition-colors">Deployment Tiers</a>
+        <a href="/docs" class="hover:text-white transition-colors font-mono">API Docs</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="/docs" class="px-3 py-1.5 rounded border border-[#232b3a] bg-[#141923] hover:bg-[#1a202d] text-slate-300 hover:text-white text-xs font-mono transition-colors">
+          API Docs
+        </a>
+        <a href="/" class="px-3.5 py-1.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold transition-colors">
+          Launch Workbench
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- HERO SECTION -->
+    <section class="relative overflow-hidden border-b border-[#232b3a] bg-gradient-to-b from-[#0f141f] via-[#0b0e14] to-[#0b0e14]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-sky-800/60 bg-sky-950/30 text-sky-300 text-[11px] font-mono">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Multimodal Network Engineering Workbench</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.12]">
+            From Diagram or Prompt to Verified Cisco <code class="text-sky-400 font-mono text-[0.9em]">.pkt</code> &amp; Live GNS3 in Seconds
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl">
+            NetForge Studio combines Gemini multimodal topology synthesis, Packet Tracer <code class="text-slate-300 font-mono">.pkt</code> generation, live GNS3 console provisioning, multi-vendor Jinja2 rendering, and automated drift &amp; rollback governance in one unified workbench.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="/" class="px-5 py-2.5 rounded bg-[#0284c7] hover:bg-[#0369a1] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2">
+              <span>Launch Workbench</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a href="/docs" class="px-5 py-2.5 rounded border border-[#2a3446] bg-[#141923] hover:bg-[#1a2130] text-slate-200 text-sm font-mono transition-colors">
+              View API Docs (/docs)
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-4 border-t border-[#1d2432] max-w-lg text-xs">
+            <div>
+              <div class="text-white font-semibold font-mono">Cisco / MK / FG</div>
+              <div class="text-slate-500">Multi-vendor templates</div>
+            </div>
+            <div>
+              <div class="text-white font-semibold font-mono">TCP Console</div>
+              <div class="text-slate-500">Live GNS3 auto-push</div>
+            </div>
+            <div>
+              <div class="text-white font-semibold font-mono">1-Click Pack</div>
+              <div class="text-slate-500">PDF + CSV + .pkt + CFGs</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HERO CONSOLE PREVIEW -->
+        <div class="lg:col-span-5">
+          <div class="rounded-lg border border-[#232b3a] bg-[#12161f] shadow-2xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#0d1118] border-b border-[#232b3a] flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>netforge-pipeline.log</span>
+              <span class="text-emerald-400">READY</span>
+            </div>
+            <div class="p-4 font-mono text-xs space-y-2.5 text-slate-300 leading-relaxed">
+              <div><span class="text-sky-400">$</span> gemini.architect <span class="text-slate-400">"3-tier campus + OSPF + VLANs"</span></div>
+              <div class="text-emerald-400">&check; Synthesized 8 nodes, 10 links, 3 room zones</div>
+              <div class="text-slate-400">&rarr; Validating IOS syntax via ciscoconfparse... <span class="text-emerald-400">0 errors</span></div>
+              <div class="text-slate-400">&rarr; Exporting <span class="text-slate-200">netforge_topology.pkt</span> (with rooms)</div>
+              <div class="text-slate-400">&rarr; Syncing to GNS3 &amp; pushing console configs... <span class="text-emerald-400">8/8 pushed</span></div>
+              <div class="pt-2 border-t border-[#232b3a] flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Client Handoff Bundle</span>
+                <span class="text-sky-300">HLD_LLD_Report.pdf + IP_Plan.csv</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section id="features" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-10">
+      <div class="max-w-2xl space-y-2">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Platform Capabilities</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Everything Needed from Design to Day-2 Ops</h2>
+        <p class="text-sm text-slate-400">Built for network architects, lab instructors, and automation teams shipping reproducible topologies.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-5 space-y-2.5">
+          <div class="text-xs font-mono text-sky-400">01 / MULTIMODAL AI ARCHITECT</div>
+          <h3 class="text-base font-semibold text-white">Diagram &amp; Prompt Synthesis</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Upload a whiteboard sketch or describe your architecture in plain English. Gemini generates nodes, physical wiring, subnetting, and full device configs automatically.
+          </p>
+        </div>
+
+        <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-5 space-y-2.5">
+          <div class="text-xs font-mono text-emerald-400">02 / PACKET TRACER EXPORT</div>
+          <h3 class="text-base font-semibold text-white">1-Click .pkt Export with Rooms</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Export standards-compliant Cisco Packet Tracer <code class="text-slate-300 font-mono">.pkt</code> files preserving logical coordinates, physical room zones, links, and startup configs.
+          </p>
+        </div>
+
+        <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-5 space-y-2.5">
+          <div class="text-xs font-mono text-sky-400">03 / GNS3 LIVE SYNC</div>
+          <h3 class="text-base font-semibold text-white">Live GNS3 Sync + Console Push</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Create GNS3 projects, instantiate routers/switches/VPCS nodes, wire Ethernet links, auto-start nodes, and push IP/IOS configs directly over TCP console ports.
+          </p>
+        </div>
+
+        <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-5 space-y-2.5">
+          <div class="text-xs font-mono text-amber-400">04 / MULTI-VENDOR TEMPLATES</div>
+          <h3 class="text-base font-semibold text-white">Cisco, MikroTik &amp; FortiGate</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Render clean Jinja2 configurations for Cisco IOS, MikroTik RouterOS, and Fortinet FortiOS, plus export a complete Client Handoff ZIP with PDF HLD/LLD and IP CSV.
+          </p>
+        </div>
+
+        <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-5 space-y-2.5 md:col-span-2 lg:col-span-2">
+          <div class="text-xs font-mono text-rose-400">05 / GOVERNANCE &amp; SAFETY</div>
+          <h3 class="text-base font-semibold text-white">Drift Detection, Compliance &amp; Dry-Run Rollback</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Validate IOS syntax with <code class="text-slate-300 font-mono">ciscoconfparse</code> before deployment, preview unified dry-run diffs, track Golden Baseline drift, and roll back any device to a prior backup snapshot in one click.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING / DEPLOYMENT TIERS -->
+    <section id="pricing" class="border-t border-[#232b3a] bg-[#0f131b]/50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-10">
+        <div class="max-w-2xl space-y-2">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Deployment Tiers</div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Flexible Licensing for Labs &amp; Teams</h2>
+          <p class="text-sm text-slate-400">Start locally for free or scale to multi-engineer workspaces and training academies.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Tier 1 -->
+          <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-3">
+              <div class="text-xs font-mono text-slate-400">COMMUNITY FREE</div>
+              <div class="text-3xl font-bold text-white">$0 <span class="text-xs font-normal text-slate-500">/ self-hosted</span></div>
+              <p class="text-xs text-slate-400">Ideal for solo network engineers, CCNA/CCNP candidates, and local GNS3 labs.</p>
+              <ul class="space-y-2 text-xs text-slate-300 pt-2 border-t border-[#232b3a]">
+                <li>&check; Unlimited local topologies &amp; .pkt export</li>
+                <li>&check; GNS3 Live Sync &amp; console config push</li>
+                <li>&check; Cisco IOS, MikroTik &amp; FortiGate templates</li>
+                <li>&check; Bring-your-own Gemini API key</li>
+              </ul>
+            </div>
+            <a href="/" class="block text-center py-2 rounded border border-[#2a3446] bg-[#161c28] hover:bg-[#1e2636] text-xs font-semibold text-white transition-colors">
+              Start Free in Workbench
+            </a>
+          </div>
+
+          <!-- Tier 2 -->
+          <div class="rounded-md border border-sky-600/70 bg-[#121826] p-6 flex flex-col justify-between space-y-6 shadow-lg shadow-sky-950/20">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-sky-400">PRO ENGINEER</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800/70">POPULAR</span>
+              </div>
+              <div class="text-3xl font-bold text-white">$29 <span class="text-xs font-normal text-slate-400">/ month</span></div>
+              <p class="text-xs text-slate-300">For consultants and MSPs delivering documented client network designs fast.</p>
+              <ul class="space-y-2 text-xs text-slate-200 pt-2 border-t border-[#232b3a]">
+                <li>&check; Everything in Community Free</li>
+                <li>&check; 1-Click Client Handoff Pack (PDF + CSV + .pkt)</li>
+                <li>&check; Multi-workspace isolation &amp; dry-run diffs</li>
+                <li>&check; Automated Golden Baseline drift &amp; rollback</li>
+              </ul>
+            </div>
+            <a href="/" class="block text-center py-2 rounded bg-[#0284c7] hover:bg-[#0369a1] text-xs font-semibold text-white transition-colors">
+              Launch Pro Workbench
+            </a>
+          </div>
+
+          <!-- Tier 3 -->
+          <div class="rounded-md border border-[#232b3a] bg-[#12161f] p-6 flex flex-col justify-between space-y-6">
+            <div class="space-y-3">
+              <div class="text-xs font-mono text-emerald-400">ENTERPRISE / TRAINING LAB</div>
+              <div class="text-3xl font-bold text-white">Custom <span class="text-xs font-normal text-slate-500">/ site license</span></div>
+              <p class="text-xs text-slate-400">Built for universities, bootcamps, and enterprise NetOps teams.</p>
+              <ul class="space-y-2 text-xs text-slate-300 pt-2 border-t border-[#232b3a]">
+                <li>&check; Dedicated multi-user RBAC &amp; audit trails</li>
+                <li>&check; Shared GNS3 server pools &amp; custom templates</li>
+                <li>&check; CI/CD topology validation via REST API</li>
+                <li>&check; Priority onboarding &amp; SLA support</li>
+              </ul>
+            </div>
+            <a href="/docs" class="block text-center py-2 rounded border border-[#2a3446] bg-[#161c28] hover:bg-[#1e2636] text-xs font-semibold text-white transition-colors">
+              Explore Enterprise API
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[#232b3a] bg-[#0f131b] py-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="font-mono">NetForge Studio &mdash; Network Automation &amp; Topology Workbench</div>
+      <div class="flex items-center gap-4 font-mono">
+        <a href="/" class="hover:text-slate-300 transition-colors">Workbench</a>
+        <a href="/docs" class="hover:text-slate-300 transition-colors">API Docs</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

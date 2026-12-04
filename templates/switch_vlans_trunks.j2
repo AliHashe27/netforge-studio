@@ -1,0 +1,36 @@
+! ==============================================================================
+! Cisco Switch VLANs & Trunk Configuration Template
+! ==============================================================================
+{% for vlan in vlans %}
+vlan {{ vlan.id }}
+ name {{ vlan.name }}
+!
+{% endfor %}
+{% if trunk_interfaces %}
+{% for trunk in trunk_interfaces %}
+interface {{ trunk }}
+ description UPLINK-TRUNK
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport nonegotiate
+{% if allowed_vlans %}
+ switchport trunk allowed vlan {{ allowed_vlans }}
+{% endif %}
+ no shutdown
+!
+{% endfor %}
+{% endif %}
+{% if access_ports %}
+{% for acc in access_ports %}
+interface {{ acc.interface }}
+ description ACCESS-VLAN-{{ acc.vlan_id }}
+ switchport mode access
+ switchport access vlan {{ acc.vlan_id }}
+{% if voice_vlan %}
+ switchport voice vlan {{ voice_vlan }}
+{% endif %}
+ spanning-tree portfast
+ no shutdown
+!
+{% endfor %}
+{% endif %}

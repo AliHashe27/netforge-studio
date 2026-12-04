@@ -1,0 +1,12 @@
+! ==============================================================================
+! Cisco Layer 3 Switch SVI & Inter-VLAN Routing Template
+! ==============================================================================
+ip routing
+!
+{% for svi in svis %}
+interface Vlan{{ svi.vlan_id }}
+ description SVI-GATEWAY-FOR-VLAN-{{ svi.vlan_id }}
+ ip address {{ svi.ip }} {{ svi.mask|default('255.255.255.0') }}
+ no shutdown
+!
+{% endfor %}

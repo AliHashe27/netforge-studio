@@ -1,0 +1,14 @@
+! ==============================================================================
+! Cisco OSPF Routing Configuration Template
+! ==============================================================================
+router ospf {{ ospf_process_id|default(1) }}
+ router-id {{ router_id|default('1.1.1.1') }}
+{% for net in networks %}
+ network {{ net.network }} {{ net.wildcard }} area {{ net.area|default(0) }}
+{% endfor %}
+{% if passive_interfaces %}
+{% for intf in passive_interfaces %}
+ passive-interface {{ intf }}
+{% endfor %}
+{% endif %}
+!

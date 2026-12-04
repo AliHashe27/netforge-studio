@@ -1,0 +1,14 @@
+! ==============================================================================
+! Cisco BGP Routing Configuration Template
+! ==============================================================================
+router bgp {{ local_as|default(65001) }}
+ bgp router-id {{ router_id|default('1.1.1.1') }}
+ bgp log-neighbor-changes
+{% for neighbor in neighbors %}
+ neighbor {{ neighbor.ip }} remote-as {{ neighbor.remote_as }}
+ neighbor {{ neighbor.ip }} description {{ neighbor.description|default('BGP-Peer') }}
+{% endfor %}
+{% for net in networks %}
+ network {{ net.network }} mask {{ net.netmask }}
+{% endfor %}
+!

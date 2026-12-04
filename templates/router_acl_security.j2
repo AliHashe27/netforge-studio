@@ -1,0 +1,23 @@
+! ==============================================================================
+! Cisco Access Control List (ACL) Template
+! ==============================================================================
+{% if acl_type == 'extended' %}
+ip access-list extended {{ acl_name|default('BLOCK_INSECURE_TRAFFIC') }}
+{% for rule in rules %}
+ {{ rule.action }} {{ rule.protocol|default('ip') }} {{ rule.source }} {{ rule.destination }}{% if rule.port %} eq {{ rule.port }}{% endif %}
+{% endfor %}
+ permit ip any any
+!
+{% else %}
+access-list {{ acl_number|default(10) }} remark Enterprise Management Access
+{% for rule in rules %}
+access-list {{ acl_number|default(10) }} {{ rule.action }} {{ rule.source }} {{ rule.wildcard|default('') }}
+{% endfor %}
+access-list {{ acl_number|default(10) }} permit any
+!
+{% endif %}
+{% if target_interface %}
+interface {{ target_interface }}
+ ip access-group {{ acl_name|default(acl_number|default(10)) }} {{ direction|default('in') }}
+!
+{% endif %}
